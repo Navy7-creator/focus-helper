@@ -8,7 +8,27 @@ from .routers import auth, todos, admin, users
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse  
 
+
+
+from fastapi.middleware.cors import CORSMiddleware
+# ... your existing imports (models, database, routers)
+
 app = FastAPI()
+
+# Allow React dev server to communicate with FastAPI
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",  # Vite default URL
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,       # Required to send/receive JWT auth cookies
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ... keep your existing router inclusions (auth, todos, admin, users)
 
 Base.metadata.create_all(bind=engine)
 
