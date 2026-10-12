@@ -1,5 +1,6 @@
+from datetime import datetime, timezone
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Text
 from .database import Base
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
 
 
 class Users(Base):
@@ -24,4 +25,14 @@ class Todos(Base):
     description = Column(String)
     priority = Column(Integer)
     complete = Column(Boolean, default=False)
+    owner_id = Column(Integer, ForeignKey("users.id"))
+
+
+class FleetingNotes(Base):
+    __tablename__ = 'fleeting_notes'
+
+    id = Column(Integer, primary_key=True, index=True)
+    content = Column(Text, nullable=False)
+    is_processed = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     owner_id = Column(Integer, ForeignKey("users.id"))

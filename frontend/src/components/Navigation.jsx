@@ -1,4 +1,3 @@
-import React from "react";
 
 function Navigation({ activeTab, setActiveTab }) {
   const tabs = [

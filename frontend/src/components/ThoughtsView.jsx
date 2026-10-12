@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 function ThoughtsView({ thoughts, onAddThought, onDeleteThought }) {
   const [thoughtInput, setThoughtInput] = useState("");

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import Navigation from "./components/Navigation";
@@ -13,8 +13,9 @@ function App() {
   const [notes, setNotes] = useState([]);
   const [thoughts, setThoughts] = useState([]);
 
-  // Fetch todos on load
+  // 1. Fetch Todos & Fleeting Thoughts on mount
   useEffect(() => {
+    // Fetch Todos
     fetch(`${API_BASE}/todos/`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) throw new Error("Offline or auth needed");
@@ -22,8 +23,28 @@ function App() {
       })
       .then((data) => setNotes(data))
       .catch((err) => console.log("Task sync notice:", err.message));
+
+    // Fetch Fleeting Thoughts from PostgreSQL
+    fetch(`${API_BASE}/notes/`, { credentials: "include" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Offline or auth needed");
+        return res.json();
+      })
+      .then((data) => {
+        const formatted = data.map((item) => ({
+          id: item.id,
+          text: item.content,
+          time: new Date(item.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        }));
+        setThoughts(formatted);
+      })
+      .catch((err) => console.log("Thoughts sync notice:", err.message));
   }, []);
 
+  // 2. Add Todo to PostgreSQL
   async function handleAddNote(newNote) {
     try {
       const response = await fetch(`${API_BASE}/todos/todo`, {
@@ -44,43 +65,107 @@ function App() {
       } else {
         setNotes((prev) => [
           ...prev,
-          { id: Date.now(), title: newNote.title, description: newNote.content, priority: newNote.priority },
+          {
+            id: Date.now(),
+            title: newNote.title,
+            description: newNote.content,
+            priority: newNote.priority,
+          },
         ]);
       }
     } catch {
       setNotes((prev) => [
         ...prev,
-        { id: Date.now(), title: newNote.title, description: newNote.content, priority: newNote.priority },
+        {
+          id: Date.now(),
+          title: newNote.title,
+          description: newNote.content,
+          priority: newNote.priority,
+        },
       ]);
     }
   }
 
+  // 3. Delete Todo from PostgreSQL
   async function handleDeleteNote(id) {
-    try {
-      await fetch(`${API_BASE}/todos/todo/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-    } catch (err) {
-      console.log("Deleted locally:", err);
+  try {
+    const response = await fetch(`${API_BASE}/todos/todo/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Delete failed: ${response.status}`);
     }
+
     setNotes((prev) => prev.filter((item) => item.id !== id));
+  } catch (err) {
+    console.error("Unable to delete todo:", err);
+  }
+}
+  // 4. Save Fleeting Thought to PostgreSQL
+  async function handleAddThought(text) {
+    try {
+      const response = await fetch(`${API_BASE}/notes/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ content: text }),
+      });
+
+      if (response.ok) {
+        const created = await response.json();
+        setThoughts((prev) => [
+          {
+            id: created.id,
+            text: created.content,
+            time: new Date(created.created_at).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          },
+          ...prev,
+        ]);
+      } else {
+        // Fallback for offline/preview
+        setThoughts((prev) => [
+          {
+            id: Date.now(),
+            text,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          },
+          ...prev,
+        ]);
+      }
+    } catch {
+      setThoughts((prev) => [
+        {
+          id: Date.now(),
+          text,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+        ...prev,
+      ]);
+    }
   }
 
-  function handleAddThought(text) {
-    setThoughts((prev) => [
-      {
-        id: Date.now(),
-        text,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      },
-      ...prev,
-    ]);
-  }
+  // 5. Delete Fleeting Thought from PostgreSQL
+  async function handleDeleteThought(id) {
+  try {
+    const response = await fetch(`${API_BASE}/notes/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
 
-  function handleDeleteThought(id) {
-    setThoughts((prev) => prev.filter((t) => t.id !== id));
+    if (!response.ok) {
+      throw new Error(`Delete failed: ${response.status}`);
+    }
+
+    setThoughts((prev) => prev.filter((thought) => thought.id !== id));
+  } catch (err) {
+    console.error("Unable to delete thought:", err);
   }
+}
 
   return (
     <div className="app-layout">
@@ -88,23 +173,26 @@ function App() {
       <main className="content-container">
         <Navigation activeTab={activeTab} setActiveTab={setActiveTab} />
 
-        {(activeTab === "all" || activeTab === "pomodoro") && <PomodoroView />}
+        {/* Kept mounted via display:none so the timer never resets on tab switch */}
+        <div style={{ display: activeTab === "all" || activeTab === "pomodoro" ? "block" : "none" }}>
+          <PomodoroView />
+        </div>
 
-        {(activeTab === "all" || activeTab === "thoughts") && (
+        <div style={{ display: activeTab === "all" || activeTab === "thoughts" ? "block" : "none" }}>
           <ThoughtsView
             thoughts={thoughts}
             onAddThought={handleAddThought}
             onDeleteThought={handleDeleteThought}
           />
-        )}
+        </div>
 
-        {(activeTab === "all" || activeTab === "todos") && (
+        <div style={{ display: activeTab === "all" || activeTab === "todos" ? "block" : "none" }}>
           <TodosView
             notes={notes}
             onAddNote={handleAddNote}
             onDeleteNote={handleDeleteNote}
           />
-        )}
+        </div>
       </main>
       <Footer />
     </div>

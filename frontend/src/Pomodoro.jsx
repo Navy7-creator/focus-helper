@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 function Pomodoro() {
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
@@ -11,8 +11,11 @@ function Pomodoro() {
         setSecondsLeft((prev) => prev - 1);
       }, 1000);
     } else if (secondsLeft === 0) {
-      setIsRunning(false);
-      alert("Pomodoro complete! Take a 5-minute break.");
+      const completion = setTimeout(() => {
+        setIsRunning(false);
+        alert("Pomodoro complete! Take a 5-minute break.");
+      }, 0);
+      return () => clearTimeout(completion);
     }
     return () => clearInterval(timer);
   }, [isRunning, secondsLeft]);

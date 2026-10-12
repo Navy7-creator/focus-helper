@@ -1,6 +1,6 @@
 from datetime import timedelta, datetime, timezone
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette import status
@@ -9,7 +9,7 @@ from ..models import Users
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from jose import jwt, JWTError
-from fastapi.templating import Jinja2Templates
+
 
 
 router = APIRouter(
@@ -49,24 +49,7 @@ def get_db():
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
-templates = Jinja2Templates(directory="TodoApp/templates")
 
-###pages###
-@router.get("/login-page")
-def render_login_page(request: Request):
-    return templates.TemplateResponse(
-    request=request,
-    name="login.html",
-    context={}
-)
-
-@router.get("/register-page")
-def render_register_page(request: Request):
-    return templates.TemplateResponse(
-    request=request,
-    name="register.html",
-    context={}
-)
 ###endpoints###
 def authenticate_user(username: str, password: str, db):
     login_value = username.strip()
@@ -145,8 +128,6 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     token = create_access_token(user.username, user.id, user.role, timedelta(minutes=20))
     response.set_cookie(key='access_token', value=token, path='/', max_age=1200)
     return {'access_token': token, 'token_type': 'bearer'}
-
-
 
 
 

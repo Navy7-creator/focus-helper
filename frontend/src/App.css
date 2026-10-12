@@ -432,3 +432,127 @@ body {
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-deep);
 }
+/* Timer Header Controls */
+.pomodoro-header-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  max-width: 580px;
+  margin: 0 auto 12px auto;
+}
+
+.settings-toggle-btn {
+  position: absolute;
+  right: 0;
+  background: transparent;
+  border: 1px solid var(--border-subtle, #293042);
+  color: var(--text-muted, #94a3b8);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.settings-toggle-btn:hover {
+  background: var(--bg-surface-elevated, #212634);
+  color: var(--text-main, #f1f5f9);
+}
+
+/* Mode Switcher Pills */
+.pomo-mode-selector {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.pomo-mode-btn {
+  background: var(--bg-surface-elevated, #212634);
+  border: 1px solid var(--border-subtle, #293042);
+  color: var(--text-muted, #94a3b8);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pomo-mode-btn.active {
+  background: var(--accent-focus, #f59e0b);
+  border-color: var(--accent-focus, #f59e0b);
+  color: #1a1000;
+}
+
+/* Break Mode Hue */
+.pomodoro-timer.timer-break {
+  color: #06b6d4;
+  text-shadow: 0 0 24px rgba(6, 182, 212, 0.25);
+}
+
+/* Settings Card */
+.timer-settings-card {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--border-subtle, #293042);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.timer-settings-card h4 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim, #64748b);
+}
+
+.setting-control-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.88rem;
+  color: var(--text-main, #f1f5f9);
+}
+
+.adjuster-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adjuster-buttons span {
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  width: 36px;
+  text-align: center;
+}
+
+.adjuster-buttons button {
+  background: var(--bg-surface-elevated, #212634);
+  border: 1px solid var(--border-subtle, #293042);
+  color: var(--text-main, #f1f5f9);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.adjuster-buttons button:hover:not(:disabled) {
+  background: var(--bg-hover, #2b3244);
+}
+
+.adjuster-buttons button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.settings-saved-note {
+  font-size: 0.72rem;
+  color: #10b981;
+}

@@ -1,9 +1,43 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 function PomodoroView() {
-  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
+  // Load saved durations (in minutes) or fallback to defaults
+  const [focusLength, setFocusLength] = useState(() => {
+    return Number(localStorage.getItem("pomodoro_focus_min")) || 25;
+  });
+  const [breakLength, setBreakLength] = useState(() => {
+    return Number(localStorage.getItem("pomodoro_break_min")) || 5;
+  });
 
+  // Mode: "focus" | "break"
+  const [mode, setMode] = useState("focus");
+  const [secondsLeft, setSecondsLeft] = useState(focusLength * 60);
+  const [isRunning, setIsRunning] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Sync timer when focusLength changes and timer is idle
+  useEffect(() => {
+    if (!isRunning && mode === "focus") {
+      const syncTimer = setTimeout(() => setSecondsLeft(focusLength * 60), 0);
+      return () => clearTimeout(syncTimer);
+    }
+  }, [focusLength, mode, isRunning]);
+
+  // Sync timer when breakLength changes and timer is idle
+  useEffect(() => {
+    if (!isRunning && mode === "break") {
+      const syncTimer = setTimeout(() => setSecondsLeft(breakLength * 60), 0);
+      return () => clearTimeout(syncTimer);
+    }
+  }, [breakLength, mode, isRunning]);
+
+  // Save settings to localStorage whenever adjusted
+  useEffect(() => {
+    localStorage.setItem("pomodoro_focus_min", focusLength);
+    localStorage.setItem("pomodoro_break_min", breakLength);
+  }, [focusLength, breakLength]);
+
+  // Countdown Interval
   useEffect(() => {
     let timer = null;
     if (isRunning && secondsLeft > 0) {
@@ -11,37 +45,132 @@ function PomodoroView() {
         setSecondsLeft((prev) => prev - 1);
       }, 1000);
     } else if (secondsLeft === 0) {
-      setIsRunning(false);
-      alert("Pomodoro complete! Take a 5-minute break.");
+      const completion = setTimeout(() => {
+        setIsRunning(false);
+        if (mode === "focus") {
+          alert("Focus session complete! Time for a break.");
+          setMode("break");
+          setSecondsLeft(breakLength * 60);
+        } else {
+          alert("Break is over! Ready to focus again?");
+          setMode("focus");
+          setSecondsLeft(focusLength * 60);
+        }
+      }, 0);
+      return () => clearTimeout(completion);
     }
     return () => clearInterval(timer);
-  }, [isRunning, secondsLeft]);
+  }, [isRunning, secondsLeft, mode, breakLength, focusLength]);
+
+  function switchMode(newMode) {
+    setIsRunning(false);
+    setMode(newMode);
+    setSecondsLeft(newMode === "focus" ? focusLength * 60 : breakLength * 60);
+  }
+
+  function handleReset() {
+    setIsRunning(false);
+    setSecondsLeft(mode === "focus" ? focusLength * 60 : breakLength * 60);
+  }
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
   const formattedTime = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
-  function handleReset() {
-    setIsRunning(false);
-    setSecondsLeft(25 * 60);
-  }
-
   return (
     <section className="feature-section">
-      <h2 className="section-title">Focus Sprint</h2>
+      <div className="pomodoro-header-row">
+        <h2 className="section-title">
+          {mode === "focus" ? "🎯 Focus Sprint" : "☕ Chill & Rest"}
+        </h2>
+        <button
+          onClick={() => setShowSettings(!showSettings)}
+          className="settings-toggle-btn"
+          title="Adjust Timer Lengths"
+        >
+          ⚙ Settings
+        </button>
+      </div>
+
       <div className="pomodoro-wrapper">
-        <div className="pomodoro-timer">{formattedTime}</div>
+        {/* Mode Switcher Tabs */}
+        <div className="pomo-mode-selector">
+          <button
+            className={`pomo-mode-btn ${mode === "focus" ? "active" : ""}`}
+            onClick={() => switchMode("focus")}
+          >
+            Focus ({focusLength}m)
+          </button>
+          <button
+            className={`pomo-mode-btn ${mode === "break" ? "active" : ""}`}
+            onClick={() => switchMode("break")}
+          >
+            Break ({breakLength}m)
+          </button>
+        </div>
+
+        {/* Big Countdown Timer */}
+        <div className={`pomodoro-timer ${mode === "break" ? "timer-break" : ""}`}>
+          {formattedTime}
+        </div>
+
+        {/* Action Controls */}
         <div className="pomodoro-actions">
           <button
             onClick={() => setIsRunning(!isRunning)}
             className={`btn-timer ${isRunning ? "btn-pause" : "btn-start"}`}
           >
-            {isRunning ? "Pause" : "Start Focus"}
+            {isRunning ? "Pause" : mode === "focus" ? "Start Focus" : "Start Break"}
           </button>
           <button onClick={handleReset} className="btn-timer btn-reset">
             Reset
           </button>
         </div>
+
+        {/* Settings Panel to Increase / Decrease Timer Length */}
+        {showSettings && (
+          <div className="timer-settings-card">
+            <h4>Customize Durations</h4>
+            <div className="setting-control-row">
+              <label>Focus Length (min):</label>
+              <div className="adjuster-buttons">
+                <button
+                  onClick={() => setFocusLength((m) => Math.max(5, m - 5))}
+                  disabled={isRunning}
+                >
+                  -5
+                </button>
+                <span>{focusLength}m</span>
+                <button
+                  onClick={() => setFocusLength((m) => Math.min(90, m + 5))}
+                  disabled={isRunning}
+                >
+                  +5
+                </button>
+              </div>
+            </div>
+
+            <div className="setting-control-row">
+              <label>Break Length (min):</label>
+              <div className="adjuster-buttons">
+                <button
+                  onClick={() => setBreakLength((m) => Math.max(1, m - 1))}
+                  disabled={isRunning}
+                >
+                  -1
+                </button>
+                <span>{breakLength}m</span>
+                <button
+                  onClick={() => setBreakLength((m) => Math.min(30, m + 1))}
+                  disabled={isRunning}
+                >
+                  +1
+                </button>
+              </div>
+            </div>
+            <small className="settings-saved-note">✓ Auto-saved to browser</small>
+          </div>
+        )}
       </div>
     </section>
   );

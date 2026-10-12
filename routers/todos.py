@@ -1,15 +1,12 @@
 from typing import Annotated
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, Path,Request,status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from starlette import status
 from ..models import Todos
 from ..database import SessionLocal
-from .auth import get_current_user, get_current_user_from_cookie
-from starlette.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
+from .auth import get_current_user
 
-templates = Jinja2Templates(directory="TodoApp/templates")
 
 router = APIRouter(
     prefix='/todos',
@@ -27,96 +24,6 @@ def get_db():
 
 db_dependency = Annotated[Session, Depends(get_db)]
 user_dependency = Annotated[dict, Depends(get_current_user)]
-
-def redirect_to_login():
-    redirect_response=RedirectResponse(url='/auth/login-page', status_code=status.HTTP_302_FOUND)
-    redirect_response.delete_cookie(key='access_token')
-    return redirect_response
-
-###pages###
-@router.get("/todo-page")
-async def render_todo_page(
-    request: Request,
-    db: db_dependency
-):
-    try:
-        token = request.cookies.get("access_token")
-
-        if not token:
-            return redirect_to_login()
-
-        user = await get_current_user_from_cookie(token)
-
-        todos = (
-            db.query(Todos)
-            .filter(Todos.owner_id == user.get("id"))
-            .all()
-        )
-
-        return templates.TemplateResponse(
-            request=request,
-            name="todo.html",
-            context={
-                "todos": todos,
-                "user": user
-            }
-        )
-
-    except:
-        return redirect_to_login()
-   
-
-@router.get("/add-todo-page")
-async def render_add_todo_page(request: Request):
-    try:
-        token = request.cookies.get('access_token')
-        if not token:
-            return redirect_to_login()
-
-        user = await get_current_user_from_cookie(token)
-        return templates.TemplateResponse(
-    request=request,
-    name="add-todo.html",
-    context={
-        "user": user
-    }
-)
-    except:
-        return redirect_to_login()
-
-
-@router.get("/edit-todo-page/{todo_id}")
-@router.get("/edit-todo/{todo_id}")
-async def render_edit_todo_page(
-    request: Request,
-    todo_id: int,
-    db: db_dependency
-):
-    try:
-        token = request.cookies.get('access_token')
-        if not token:
-            return redirect_to_login()
-        user = await get_current_user_from_cookie(token)
-        todo = (
-            db.query(Todos)
-            .filter(Todos.id == todo_id)
-            .filter(Todos.owner_id == user.get("id")) .first()
-        )
-
-        if todo is None:
-            return redirect_to_login()
-
-        return templates.TemplateResponse(
-            request=request,
-            name="edit-todo.html",
-            context={
-                "user": user,
-                "todo": todo
-            }
-        )
-
-    except:
-        return redirect_to_login()   
 
 ### Endpoints  ###
 
@@ -155,6 +62,8 @@ async def create_todo(user: user_dependency, db: db_dependency,
 
     db.add(todo_model)
     db.commit()
+    db.refresh(todo_model)
+    return todo_model
 
 
 @router.put("/todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -190,9 +99,6 @@ async def delete_todo(user: user_dependency, db: db_dependency, todo_id: int = P
     db.query(Todos).filter(Todos.id == todo_id).filter(Todos.owner_id == user.get('id')).delete()
 
     db.commit()
-
-
-
 
 
 

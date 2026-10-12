@@ -1,4 +1,3 @@
-import React from "react";
 
 function Note({ id, title, content, priority, onDelete }) {
   const priorityLabels = {
