@@ -1,16 +1,16 @@
-from typing import Annotated
+from typing import Annotated, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from starlette import status
-from ..models import Todos
+
 from ..database import SessionLocal
+from ..models import Todos
 from .auth import get_current_user
 
 
 router = APIRouter(
-    prefix='/todos',
-    tags=['todos'], 
+    prefix="/todos",
+    tags=["todos"],
 )
 
 
@@ -25,40 +25,49 @@ def get_db():
 db_dependency = Annotated[Session, Depends(get_db)]
 user_dependency = Annotated[dict, Depends(get_current_user)]
 
-### Endpoints  ###
+
+### Schemas ###
 
 class TodoRequest(BaseModel):
-    title: str = Field(min_length=3)
-    description: str = Field(min_length=3, max_length=100)
-    priority: int = Field(gt=0, lt=6)
-    complete: bool
+    title: str = Field(min_length=1)
+    description: Optional[str] = None
+    priority: int = Field(gt=0, lt=6, default=2)
+    complete: bool = False
+    scheduled_date: Optional[str] = None        # e.g., "2026-10-15"
+    start_time: Optional[str] = None            # e.g., "09:30"
+    estimated_pomodoros: Optional[int] = 1     # Number of 25-minute sprints planned
 
+
+### Endpoints ###
 
 @router.get("/", status_code=status.HTTP_200_OK)
 async def read_all(user: user_dependency, db: db_dependency):
     if user is None:
-        raise HTTPException(status_code=401, detail='Authentication Failed')
-    return db.query(Todos).filter(Todos.owner_id == user.get('id')).all()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
+    return db.query(Todos).filter(Todos.owner_id == user.get("id")).all()
 
 
 @router.get("/todo/{todo_id}", status_code=status.HTTP_200_OK)
 async def read_todo(user: user_dependency, db: db_dependency, todo_id: int = Path(gt=0)):
     if user is None:
-        raise HTTPException(status_code=401, detail='Authentication Failed')
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
 
-    todo_model = db.query(Todos).filter(Todos.id == todo_id)\
-        .filter(Todos.owner_id == user.get('id')).first()
+    todo_model = (
+        db.query(Todos)
+        .filter(Todos.id == todo_id, Todos.owner_id == user.get("id"))
+        .first()
+    )
     if todo_model is not None:
         return todo_model
-    raise HTTPException(status_code=404, detail='Todo not found.')
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found.")
 
 
 @router.post("/todo", status_code=status.HTTP_201_CREATED)
-async def create_todo(user: user_dependency, db: db_dependency,
-                      todo_request: TodoRequest):
+async def create_todo(user: user_dependency, db: db_dependency, todo_request: TodoRequest):
     if user is None:
-        raise HTTPException(status_code=401, detail='Authentication Failed')
-    todo_model = Todos(**todo_request.model_dump(), owner_id=user.get('id'))
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
+
+    todo_model = Todos(**todo_request.model_dump(), owner_id=user.get("id"))
 
     db.add(todo_model)
     db.commit()
@@ -67,21 +76,30 @@ async def create_todo(user: user_dependency, db: db_dependency,
 
 
 @router.put("/todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def update_todo(user: user_dependency, db: db_dependency,
-                      todo_request: TodoRequest,
-                      todo_id: int = Path(gt=0)):
+async def update_todo(
+    user: user_dependency,
+    db: db_dependency,
+    todo_request: TodoRequest,
+    todo_id: int = Path(gt=0),
+):
     if user is None:
-        raise HTTPException(status_code=401, detail='Authentication Failed')
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
 
-    todo_model = db.query(Todos).filter(Todos.id == todo_id)\
-        .filter(Todos.owner_id == user.get('id')).first()
+    todo_model = (
+        db.query(Todos)
+        .filter(Todos.id == todo_id, Todos.owner_id == user.get("id"))
+        .first()
+    )
     if todo_model is None:
-        raise HTTPException(status_code=404, detail='Todo not found.')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found.")
 
     todo_model.title = todo_request.title
     todo_model.description = todo_request.description
     todo_model.priority = todo_request.priority
     todo_model.complete = todo_request.complete
+    todo_model.scheduled_date = todo_request.scheduled_date
+    todo_model.start_time = todo_request.start_time
+    todo_model.estimated_pomodoros = todo_request.estimated_pomodoros
 
     db.add(todo_model)
     db.commit()
@@ -90,21 +108,15 @@ async def update_todo(user: user_dependency, db: db_dependency,
 @router.delete("/todo/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_todo(user: user_dependency, db: db_dependency, todo_id: int = Path(gt=0)):
     if user is None:
-        raise HTTPException(status_code=401, detail='Authentication Failed')
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication Failed")
 
-    todo_model = db.query(Todos).filter(Todos.id == todo_id)\
-        .filter(Todos.owner_id == user.get('id')).first()
+    todo_model = (
+        db.query(Todos)
+        .filter(Todos.id == todo_id, Todos.owner_id == user.get("id"))
+        .first()
+    )
     if todo_model is None:
-        raise HTTPException(status_code=404, detail='Todo not found.')
-    db.query(Todos).filter(Todos.id == todo_id).filter(Todos.owner_id == user.get('id')).delete()
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Todo not found.")
 
+    db.delete(todo_model)
     db.commit()
-
-
-
-
-
-
-
-
-

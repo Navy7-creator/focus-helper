@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
+import { logSession } from "../api/client";
 
-function PomodoroView() {
+function PomodoroView({ activeFocusTask, onSessionComplete }) {
   // Load saved durations (in minutes) or fallback to defaults
   const [focusLength, setFocusLength] = useState(() => {
     return Number(localStorage.getItem("pomodoro_focus_min")) || 25;
@@ -37,6 +38,24 @@ function PomodoroView() {
     localStorage.setItem("pomodoro_break_min", breakLength);
   }, [focusLength, breakLength]);
 
+  // Record completed focus interval to PostgreSQL
+  const logCompletedSprint = useCallback(async (duration) => {
+    try {
+      await logSession({
+        duration_minutes: duration,
+        mode: "pomodoro",
+        completed: true,
+        todo_id: activeFocusTask ? activeFocusTask.id : null,
+      });
+
+      if (onSessionComplete && activeFocusTask) {
+        onSessionComplete(activeFocusTask.id);
+      }
+    } catch (err) {
+      console.error("Failed to log focus sprint:", err);
+    }
+  }, [activeFocusTask, onSessionComplete]);
+
   // Countdown Interval
   useEffect(() => {
     let timer = null;
@@ -48,6 +67,7 @@ function PomodoroView() {
       const completion = setTimeout(() => {
         setIsRunning(false);
         if (mode === "focus") {
+          logCompletedSprint(focusLength);
           alert("Focus session complete! Time for a break.");
           setMode("break");
           setSecondsLeft(breakLength * 60);
@@ -60,7 +80,7 @@ function PomodoroView() {
       return () => clearTimeout(completion);
     }
     return () => clearInterval(timer);
-  }, [isRunning, secondsLeft, mode, breakLength, focusLength]);
+  }, [isRunning, secondsLeft, mode, breakLength, focusLength, logCompletedSprint]);
 
   function switchMode(newMode) {
     setIsRunning(false);
@@ -91,6 +111,24 @@ function PomodoroView() {
           ⚙ Settings
         </button>
       </div>
+
+      {/* Pinned Active Focus Goal from Daily Planner */}
+      {activeFocusTask && mode === "focus" && (
+        <div style={{ textAlign: "center", marginBottom: "14px" }}>
+          <span
+            style={{
+              background: "#312e81",
+              color: "#c7d2fe",
+              padding: "6px 16px",
+              borderRadius: "9999px",
+              fontSize: "0.85rem",
+              fontWeight: "600",
+            }}
+          >
+            🎯 Active Goal: {activeFocusTask.title}
+          </span>
+        </div>
+      )}
 
       <div className="pomodoro-wrapper">
         {/* Mode Switcher Tabs */}
