@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CustomSelect from "./CustomSelect";
 
 function PlannerView({ tasks, onAddTask, onSelectFocusTask }) {
   const [title, setTitle] = useState("");
@@ -35,98 +36,57 @@ function PlannerView({ tasks, onAddTask, onSelectFocusTask }) {
       <h2 className="section-title">📅 Today's Timeblock Schedule</h2>
 
       {/* Quick Block Scheduler */}
-      <form onSubmit={handleSubmit} style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "20px" }}>
+      <form onSubmit={handleSubmit} className="planner-form">
         <input
           type="time"
           value={startTime}
           onChange={(e) => setStartTime(e.target.value)}
-          style={{
-            padding: "8px",
-            borderRadius: "8px",
-            background: "#1e2433",
-            color: "#fff",
-            border: "1px solid #293042",
-          }}
+          className="form-control planner-time-input"
         />
         <input
           type="text"
           placeholder="Block title (e.g., Code Backend)..."
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          style={{
-            flex: 1,
-            minWidth: "200px",
-            padding: "8px 12px",
-            borderRadius: "8px",
-            background: "#1e2433",
-            color: "#fff",
-            border: "1px solid #293042",
-          }}
+          className="form-control planner-title-input"
         />
-        <select
+        <CustomSelect
           value={estimatedPomodoros}
-          onChange={(e) => setEstimatedPomodoros(e.target.value)}
-          style={{
-            padding: "8px",
-            borderRadius: "8px",
-            background: "#1e2433",
-            color: "#fff",
-            border: "1px solid #293042",
-          }}
-        >
-          <option value="1">1 Sprint (25m)</option>
-          <option value="2">2 Sprints (50m)</option>
-          <option value="3">3 Sprints (75m)</option>
-          <option value="4">4 Sprints (100m)</option>
-        </select>
+          onChange={setEstimatedPomodoros}
+          className="form-control planner-sprint-input"
+          options={[1, 2, 3, 4].map((value) => ({ value, label: `${value} Sprint${value > 1 ? "s" : ""} (${value * 25}m)` }))}
+        />
         <button type="submit" className="add-btn">
           Schedule Block
         </button>
       </form>
 
       {/* Timeblocked Timeline */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      <div className="planner-timeline">
         {todayTasks.length === 0 ? (
-          <p style={{ textAlign: "center", color: "#94a3b8" }}>No scheduled blocks for today yet.</p>
+          <p className="empty-state">No scheduled blocks for today yet.</p>
         ) : (
           todayTasks.map((task) => (
             <div
               key={task.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "10px 14px",
-                borderRadius: "8px",
-                background: "#1e2433",
-                border: "1px solid #293042",
-              }}
+              className="planner-block"
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <span style={{ color: "#60a5fa", fontWeight: "bold", fontFamily: "monospace" }}>
+              <div className="planner-block-main">
+                <span className="planner-block-time">
                   {task.start_time || "--:--"}
                 </span>
-                <span style={{ textDecoration: task.complete ? "line-through" : "none", color: "#f1f5f9" }}>
+                <span className={task.complete ? "planner-block-title task-complete" : "planner-block-title"}>
                   {task.title}
                 </span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <small style={{ color: "#94a3b8" }}>
+              <div className="planner-block-actions">
+                <small className="planner-sprint-count">
                   🍅 {task.actual_pomodoros || 0} / {task.estimated_pomodoros || 1}
                 </small>
                 {onSelectFocusTask && !task.complete && (
                   <button
                     onClick={() => onSelectFocusTask(task)}
-                    style={{
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      background: "#6366f1",
-                      color: "#fff",
-                      border: "none",
-                      cursor: "pointer",
-                      fontSize: "0.75rem",
-                      fontWeight: "bold",
-                    }}
+                    className="button button-focus-small"
                   >
                     Focus Now
                   </button>

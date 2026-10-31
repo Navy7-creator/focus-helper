@@ -1,22 +1,19 @@
 
-function Note({ id, title, content, priority, onDelete }) {
-  const priorityLabels = {
-    1: "Low",
-    2: "Medium",
-    3: "High"
-  };
-
+function Note({ id, title, content, priority, complete, onDelete, onToggle }) {
   return (
-    <div className="note-card">
+    <div className={`note-card ${complete ? "note-card-complete" : ""}`}>
       <div className="note-header">
-        <h3>{title || "Untitled Task"}</h3>
+        <label className="note-title-row">
+          <input className="task-checkbox" type="checkbox" checked={Boolean(complete)} onChange={onToggle} aria-label={`Complete ${title}`} />
+          <h3>{title || "Untitled Task"}</h3>
+        </label>
         <span className={`priority-tag priority-${priority || 2}`}>
-          {priorityLabels[priority] || "Normal"}
+          P{priority || 2}
         </span>
       </div>
       {content && <p>{content}</p>}
-      <button onClick={() => onDelete(id)} className="delete-btn">
-        Delete
+      <button onClick={() => onDelete(id)} className="delete-btn" title={`Delete ${title}`}>
+        ✕ Delete
       </button>
     </div>
   );

@@ -1,8 +1,17 @@
 export const API_BASE = "http://127.0.0.1:8000";
+let accessToken = sessionStorage.getItem("access_token");
 
 async function request(path, options = {}) {
+  const headers = {
+    ...(options.headers || {}),
+    ...(accessToken
+      ? { Authorization: `Bearer ${accessToken}` }
+      : {}),
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
+    headers,
     credentials: "include",
   });
 
@@ -18,19 +27,26 @@ async function request(path, options = {}) {
 }
 
 export function checkAuth() {
-  return request("/auth/me");
+  return request("/user/");
 }
 
-export function login(formData) {
-  return request("/auth/token", {
+export async function login(formData) {
+  const result = await request("/auth/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: formData.toString(),
   });
+
+  accessToken = result.access_token;
+  sessionStorage.setItem("access_token", accessToken);
+
+  return result;
 }
 
 export function logout() {
-  return request("/auth/logout", { method: "POST" });
+  accessToken = null;
+  sessionStorage.removeItem("access_token");
+  return Promise.resolve();
 }
 
 export function getTodos() {

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import CustomSelect from "./components/CustomSelect";
 
 function CreateArea({ onAdd }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -69,16 +70,16 @@ function CreateArea({ onAdd }) {
 
         {isExpanded && (
           <div className="form-actions">
-            <select 
-              name="priority" 
+            <CustomSelect
               value={note.priority} 
-              onChange={handleChange}
+              onChange={(value) => setNote((previous) => ({ ...previous, priority: value }))}
               className="priority-select"
-            >
-              <option value="1">Priority: Low</option>
-              <option value="2">Priority: Medium</option>
-              <option value="3">Priority: High</option>
-            </select>
+              options={[
+                { value: "1", label: "Priority: Low" },
+                { value: "2", label: "Priority: Medium" },
+                { value: "3", label: "Priority: High" },
+              ]}
+            />
 
             <button type="submit" className="add-btn">
               Add

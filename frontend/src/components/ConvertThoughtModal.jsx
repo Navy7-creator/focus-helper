@@ -1,9 +1,11 @@
 import { useState } from "react";
+import CustomSelect from "./CustomSelect";
 
 function ConvertThoughtModal({ thought, onSubmit, onClose }) {
   const [taskTitle, setTaskTitle] = useState(thought.text);
   const [taskDescription, setTaskDescription] = useState("");
   const [priority, setPriority] = useState(2);
+  const [scheduledDate, setScheduledDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [estimatedPomodoros, setEstimatedPomodoros] = useState(1);
 
@@ -15,69 +17,58 @@ function ConvertThoughtModal({ thought, onSubmit, onClose }) {
       title: taskTitle,
       description: taskDescription,
       priority: Number(priority),
+      scheduled_date: scheduledDate || null,
       start_time: startTime,
       estimated_pomodoros: Number(estimatedPomodoros),
     });
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-      <div style={{ background: "#1e2433", padding: "24px", borderRadius: "12px", width: "100%", maxWidth: "460px", border: "1px solid #293042", boxShadow: "0 10px 25px rgba(0,0,0,0.5)" }}>
-        <h3 style={{ margin: "0 0 16px 0", color: "#f8fafc" }}>Convert Thought to Todo</h3>
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <label style={{ color: "#94a3b8" }}>
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="convert-thought-title">
+        <h3 id="convert-thought-title">Convert Thought to Todo</h3>
+        <form className="modal-form" onSubmit={handleSubmit}>
+          <label className="form-label">
             Task Title
-            <input type="text" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} required style={inputStyle} />
+            <input className="form-control" type="text" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} required />
           </label>
-          <label style={{ color: "#94a3b8" }}>
+          <label className="form-label">
             Description / Sub-notes
-            <textarea rows="3" value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} style={inputStyle} />
+            <textarea className="form-control" rows="3" value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} />
           </label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-            <label style={{ color: "#94a3b8" }}>
+          <div className="form-grid">
+            <label className="form-label">
               Priority
-              <select value={priority} onChange={(event) => setPriority(event.target.value)} style={inputStyle}>
-                <option value={1}>Low (1)</option>
-                <option value={2}>Normal (2)</option>
-                <option value={3}>Important (3)</option>
-                <option value={4}>Urgent (4)</option>
-                <option value={5}>Critical (5)</option>
-              </select>
+              <CustomSelect className="form-control" value={priority} onChange={setPriority} options={[
+                { value: 1, label: "Low (1)" }, { value: 2, label: "Normal (2)" },
+                { value: 3, label: "Important (3)" }, { value: 4, label: "Urgent (4)" },
+                { value: 5, label: "Critical (5)" },
+              ]} />
             </label>
-            <label style={{ color: "#94a3b8" }}>
+            <label className="form-label">
+              Scheduled Date
+              <input className="form-control" type="date" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} />
+            </label>
+            <label className="form-label">
               Start Time
-              <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} style={inputStyle} />
+              <input className="form-control" type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
             </label>
           </div>
-          <label style={{ color: "#94a3b8" }}>
+          <label className="form-label">
             Estimated Pomodoros
-            <select value={estimatedPomodoros} onChange={(event) => setEstimatedPomodoros(event.target.value)} style={inputStyle}>
-              <option value={1}>1 Sprint (25m)</option>
-              <option value={2}>2 Sprints (50m)</option>
-              <option value={3}>3 Sprints (75m)</option>
-              <option value={4}>4 Sprints (100m)</option>
-            </select>
+            <CustomSelect className="form-control" value={estimatedPomodoros} onChange={setEstimatedPomodoros} options={[
+              { value: 1, label: "1 Sprint (25m)" }, { value: 2, label: "2 Sprints (50m)" },
+              { value: 3, label: "3 Sprints (75m)" }, { value: 4, label: "4 Sprints (100m)" },
+            ]} />
           </label>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "12px" }}>
-            <button type="button" onClick={onClose}>Cancel</button>
-            <button type="submit">Add to Tasks</button>
+          <div className="modal-actions">
+            <button className="button button-secondary" type="button" onClick={onClose}>Cancel</button>
+            <button className="button button-primary" type="submit">Add to Tasks</button>
           </div>
         </form>
       </div>
     </div>
   );
 }
-
-const inputStyle = {
-  display: "block",
-  width: "100%",
-  marginTop: "4px",
-  padding: "8px 12px",
-  borderRadius: "6px",
-  background: "#0f172a",
-  border: "1px solid #334155",
-  color: "#fff",
-  boxSizing: "border-box",
-};
 
 export default ConvertThoughtModal;

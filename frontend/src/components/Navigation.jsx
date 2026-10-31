@@ -1,10 +1,9 @@
 function Navigation({ activeTab, setActiveTab }) {
   const tabs = [
-    { id: "all", label: "All-In-One Workspace" },
-    { id: "planner", label: "📅 Daily Planner" },
+    { id: "todos", label: "✓ Task Deck" },
     { id: "pomodoro", label: "⏱ Pomodoro Focus" },
-    { id: "todos", label: "✓ Tasks & Todos" },
-    { id: "thoughts", label: "⚡ Fleeting Thoughts" },
+    { id: "thoughts", label: "⚡ Fleeting Inbox" },
+    { id: "planner", label: "📅 Daily Planner" },
   ];
 
   return (

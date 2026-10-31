@@ -75,40 +75,31 @@ function AuthView() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "400px",
-        margin: "60px auto",
-        padding: "32px",
-        background: "#ffffff",
-        borderRadius: "14px",
-        boxShadow: "0 4px 18px rgba(0,0,0,0.08)",
-      }}
-    >
-      <h2 style={{ textAlign: "center", marginBottom: "8px", color: "#111827" }}>
+    <div className="auth-card">
+      <h2 className="auth-title">
         {isRegister ? "Create Account" : "Sign In"}
       </h2>
-      <p style={{ textAlign: "center", color: "#6b7280", fontSize: "0.85rem", marginBottom: "20px" }}>
+      <p className="auth-subtitle">
         {isRegister
           ? "Register to track your schedule & timeblocks"
           : "Enter your credentials to enter your workspace"}
       </p>
 
       {errorMsg && (
-        <p style={{ color: "#ef4444", background: "#fef2f2", padding: "8px", borderRadius: "6px", fontSize: "0.85rem", textAlign: "center", marginBottom: "14px" }}>
+        <p className="auth-message auth-message-error">
           {errorMsg}
         </p>
       )}
 
       {successMsg && (
-        <p style={{ color: "#10b981", background: "#ecfdf5", padding: "8px", borderRadius: "6px", fontSize: "0.85rem", textAlign: "center", marginBottom: "14px" }}>
+        <p className="auth-message auth-message-success">
           {successMsg}
         </p>
       )}
 
       <form
         onSubmit={isRegister ? handleRegister : handleLogin}
-        style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+        className="auth-form"
       >
         <input
           type="text"
@@ -116,7 +107,7 @@ function AuthView() {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
-          style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+          className="auth-input"
         />
 
         {isRegister && (
@@ -127,16 +118,16 @@ function AuthView() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+              className="auth-input"
             />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+            <div className="auth-name-grid">
               <input
                 type="text"
                 placeholder="First name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 required
-                style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+                className="auth-input"
               />
               <input
                 type="text"
@@ -144,7 +135,7 @@ function AuthView() {
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 required
-                style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+                className="auth-input"
               />
             </div>
             <input
@@ -153,7 +144,7 @@ function AuthView() {
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               required
-              style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+              className="auth-input"
             />
           </>
         )}
@@ -164,28 +155,19 @@ function AuthView() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          style={{ padding: "10px", borderRadius: "8px", border: "1px solid #d1d5db" }}
+          className="auth-input"
         />
 
         <button
           type="submit"
           disabled={loading}
-          style={{
-            padding: "11px",
-            borderRadius: "8px",
-            background: "#111827",
-            color: "#fff",
-            border: "none",
-            cursor: "pointer",
-            fontWeight: "600",
-            marginTop: "6px",
-          }}
+          className="button auth-submit"
         >
           {loading ? "Processing..." : isRegister ? "Sign Up" : "Log In"}
         </button>
       </form>
 
-      <div style={{ textAlign: "center", marginTop: "16px" }}>
+      <div className="auth-switch">
         <button
           type="button"
           onClick={() => {
@@ -193,7 +175,7 @@ function AuthView() {
             setErrorMsg("");
             setSuccessMsg("");
           }}
-          style={{ background: "transparent", border: "none", color: "#4f46e5", cursor: "pointer", fontSize: "0.85rem", fontWeight: "500" }}
+          className="auth-switch-button"
         >
           {isRegister ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
         </button>

@@ -1,48 +1,42 @@
 import { useState } from "react";
 import ConvertThoughtModal from "./ConvertThoughtModal";
 
-function ThoughtsView({ thoughts, onAddThought, onDeleteThought, onConvertToTask }) {
-  const [thoughtInput, setThoughtInput] = useState("");
+function ThoughtsView({ thoughts, onDeleteThought, onConvertToTask }) {
   const [convertingThought, setConvertingThought] = useState(null);
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    if (!thoughtInput.trim()) return;
-    onAddThought(thoughtInput);
-    setThoughtInput("");
-  }
+  const [errorMessage, setErrorMessage] = useState("");
 
   return (
     <section className="feature-section">
       <h2 className="section-title">⚡ Fleeting Thoughts Inbox</h2>
-      <p style={{ textAlign: "center", color: "#94a3b8", fontSize: "0.85rem", marginBottom: "16px" }}>
+      <p className="section-description">
         Dump ideas mid-session without breaking focus. Review and promote them to todos when ready.
       </p>
+      {errorMessage && <p className="inline-error" role="alert">{errorMessage}</p>}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", gap: "8px", maxWidth: "560px", margin: "0 auto 20px auto" }}>
-        <input
-          type="text"
-          value={thoughtInput}
-          onChange={(event) => setThoughtInput(event.target.value)}
-          placeholder="Dump an idea here..."
-          style={{ flex: 1, padding: "10px 14px", borderRadius: "8px", border: "1px solid #293042", background: "#1e2433", color: "#fff" }}
-        />
-        <button type="submit" className="add-btn">Dump</button>
-      </form>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px", maxWidth: "560px", margin: "0 auto" }}>
+      <div className="thoughts-list">
         {thoughts.length === 0 ? (
-          <p style={{ textAlign: "center", color: "#64748b" }}>Your fleeting inbox is clean!</p>
+          <p className="empty-state">Your fleeting inbox is clean!</p>
         ) : (
           thoughts.map((thought) => (
-            <div key={thought.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#1e2433", border: "1px solid #293042", padding: "10px 16px", borderRadius: "8px" }}>
-              <span style={{ color: "#f1f5f9" }}>{thought.text}</span>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <small style={{ color: "#64748b", fontSize: "0.75rem" }}>{thought.time}</small>
-                <button onClick={() => setConvertingThought(thought)}>Convert to Todo</button>
-                <button onClick={() => onDeleteThought(thought.id)} title="Discard">✕</button>
+            <article className="thought-card" key={thought.id}>
+              <div className="thought-card-content">
+                <span className="thought-card-text">{thought.text}</span>
+                <small className="thought-card-time">
+                  {new Date(thought.capturedAt).toLocaleString([], {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </small>
               </div>
-            </div>
+              <div className="thought-card-actions">
+                <button className="button button-thought-outline" onClick={() => setConvertingThought(thought)}>
+                  Convert to Todo
+                </button>
+                <button className="button button-icon button-danger" onClick={() => onDeleteThought(thought.id)} title="Discard">
+                  ✕
+                </button>
+              </div>
+            </article>
           ))
         )}
       </div>
@@ -50,9 +44,14 @@ function ThoughtsView({ thoughts, onAddThought, onDeleteThought, onConvertToTask
       {convertingThought && (
         <ConvertThoughtModal
           thought={convertingThought}
-          onSubmit={(task) => {
-            onConvertToTask(convertingThought, task);
+          onSubmit={async (task) => {
+          try {
+            setErrorMessage("");
+            await onConvertToTask(convertingThought, task);
             setConvertingThought(null);
+          } catch {
+            setErrorMessage("Could not convert this thought. Your thought was kept in the inbox.");
+          }
           }}
           onClose={() => setConvertingThought(null)}
         />
