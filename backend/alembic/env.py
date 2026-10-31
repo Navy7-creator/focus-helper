@@ -7,10 +7,10 @@ from sqlalchemy import pool
 
 from alembic import context
 
-# Ensure the root project directory containing models.py is on sys.path
+# Ensure the project root containing the backend package is on sys.path.
 sys.path.insert(0, dirname(dirname(dirname(abspath(__file__)))))
 
-from TodoApp import models
+from backend import models
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
