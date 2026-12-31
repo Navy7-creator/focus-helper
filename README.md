@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FocusFlow: FastAPI & PostgreSQL Task Management Platform
 
 A full-stack task management and productivity web application built with **FastAPI**, **SQLAlchemy**, and **PostgreSQL**. The platform features role-based access control, secure JWT cookie-based session handling, database migrations via **Alembic**, and a responsive frontend interface powered by **Jinja2** templates and asynchronous JavaScript.
@@ -156,3 +157,39 @@ uvicorn main:app --reload
 * `GET /user/` - Fetch account profile details.
 * `PUT /user/password` - Update account password.
 * `PUT /user/phonenumber/{phone_number}` - Update phone number.
+=======
+# FocusKeeper workspace
+
+## Configure the backend
+
+Copy `.env.example` to `.env`, then set `DATABASE_URL` to the database you intend
+to use and `JWT_SECRET_KEY` to a random secret of at least 32 characters. Keep
+`.env` private; it is excluded by `.gitignore`.
+
+Generate a JWT secret with:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Apply schema migrations from `TodoApp/backend` before starting the API:
+
+```powershell
+alembic upgrade head
+uvicorn backend.main:app --reload
+```
+
+The API uses the same `DATABASE_URL` for Alembic and SQLAlchemy. `FocusSessions`
+is created by the migration after the planner fields revision.
+
+## Run the frontend
+
+From `TodoApp/frontend`:
+
+```powershell
+npm run dev
+```
+
+The Vite app defaults to `http://localhost:5173`; the API allows both localhost
+and `127.0.0.1` origins on that port.
+>>>>>>> master
