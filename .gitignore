@@ -22,6 +22,7 @@ test.db
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Editor / OS files
 .vscode/

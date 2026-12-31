@@ -1,6 +1,7 @@
+import os
 from datetime import timedelta, datetime, timezone
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Response
+from typing import Annotated, Optional
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from starlette import status
@@ -17,12 +18,14 @@ router = APIRouter(
     tags=['auth']
 )
 
-SECRET_KEY = 'A1B2C3D4E5F67890ABCDEF1234567890ABCDEF1234567890ABCDEF1234567890'
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    raise RuntimeError("JWT_SECRET_KEY must be set to at least 32 characters")
 
 ALGORITHM = 'HS256'
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
-oauth2_bearer = OAuth2PasswordBearer(tokenUrl='auth/token')
+oauth2_bearer = OAuth2PasswordBearer(tokenUrl='auth/token', auto_error=False)
 
 
 class CreateUserRequest(BaseModel):
@@ -70,7 +73,16 @@ def create_access_token(username: str, user_id: int, role: str, expires_delta: t
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)]):
+async def get_current_user(
+    token: Annotated[Optional[str], Depends(oauth2_bearer)] = None,
+    access_token: Annotated[Optional[str], Cookie()] = None,
+):
+    token = token or (access_token if isinstance(access_token, str) else None)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Could not validate user.',
+        )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get('sub')
@@ -85,19 +97,24 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_bearer)]):
                             detail='Could not validate user.')
 
 
-async def get_current_user_from_cookie(token: str):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get('sub')
-        user_id: int = payload.get('id')
-        user_role: str = payload.get('role')
-        if username is None or user_id is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                                detail='Could not validate user.')
-        return {'username': username, 'id': user_id, 'user_role': user_role}
-    except JWTError:
+@router.get('/me')
+async def get_me(user: Annotated[dict, Depends(get_current_user)], db: db_dependency):
+    user_model = db.query(Users).filter(Users.id == user.get('id')).first()
+    if user_model is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail='Could not validate user.')
+    return {
+        'id': user_model.id,
+        'username': user_model.username,
+        'email': user_model.email,
+        'first_name': user_model.first_name,
+        'last_name': user_model.last_name,
+    }
+
+
+@router.post('/logout', status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response):
+    response.delete_cookie(key='access_token', path='/')
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
@@ -116,6 +133,12 @@ async def create_user(db: db_dependency,
 
     db.add(create_user_model)
     db.commit()
+    db.refresh(create_user_model)
+    return {
+        'id': create_user_model.id,
+        'username': create_user_model.username,
+        'email': create_user_model.email,
+    }
 
 
 @router.post("/token", response_model=Token)
@@ -125,8 +148,15 @@ async def login_for_access_token(form_data: Annotated[OAuth2PasswordRequestForm,
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail='Could not validate user.')
-    token = create_access_token(user.username, user.id, user.role, timedelta(minutes=20))
-    response.set_cookie(key='access_token', value=token, path='/', max_age=1200)
+    token = create_access_token(user.username, user.id, user.role, timedelta(hours=2))
+    response.set_cookie(
+        key='access_token',
+        value=token,
+        path='/',
+        max_age=7200,
+        httponly=True,
+        samesite='lax',
+    )
     return {'access_token': token, 'token_type': 'bearer'}
 
 

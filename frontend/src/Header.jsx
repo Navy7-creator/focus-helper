@@ -1,36 +1,46 @@
+import ThemeSelector from "./ThemeSelector";
+import { Link } from "react-router-dom";
+import AudioControls from "./components/AudioControls";
 
-import CustomSelect from "./components/CustomSelect";
-import { themes } from "./components/themeOptions";
-
-function getInitials(user) {
-  const name = user?.username || user || "?";
-  return name.slice(0, 2).toUpperCase();
+function safeName(user) {
+  const parts = [user?.first_name, user?.last_name]
+    .filter((part) => typeof part === "string" && part.trim() && part.trim().toLowerCase() !== "string")
+    .map((part) => part.trim());
+  const username = typeof user?.username === "string" && user.username.trim().toLowerCase() !== "string"
+    ? user.username.trim()
+    : "";
+  return parts.join(" ") || username || "User";
 }
 
-function Header({ currentUser, onLogout, currentTheme, onThemeChange }) {
+function initials(name) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
+}
+
+export default function Header({ currentUser, onLogout, currentTheme, onThemeChange }) {
+  const name = currentUser ? safeName(currentUser) : "";
   return (
     <header className="app-header">
       <div className="header-container">
-        <div className="brand-lockup">
-          <h1>FocusKeeper</h1>
+        <Link className="brand-lockup" to="/" aria-label="FocusKeeper home">
+          <span className="brand-name">FocusKeeper</span>
           <span className="badge">Deep Work</span>
-        </div>
-        {currentUser && (
-          <div className="header-account">
-            <label className="theme-picker">
-              <span className="sr-only">Theme</span>
-              <CustomSelect value={currentTheme} onChange={onThemeChange} options={themes} aria-label="Theme" />
-            </label>
+        </Link>
+        <div className="header-account">
+          <ThemeSelector value={currentTheme} onChange={onThemeChange} />
+          {currentUser && (
             <div className="profile-widget">
-              <span className="profile-avatar" aria-hidden="true">{getInitials(currentUser)}</span>
-              <span className="profile-name">{currentUser.username || currentUser}</span>
-              <button className="logout-button" onClick={onLogout} title="Log out">Log out</button>
+              <span className="profile-avatar" aria-hidden="true">{initials(name)}</span>
+              <span className="profile-name">{name}</span>
+              <button className="logout-button" type="button" onClick={onLogout} title="Log out">Log out</button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+      {currentUser && (
+        <div className="audio-strip">
+          <div className="audio-strip-inner"><AudioControls variant="strip" /></div>
+        </div>
+      )}
     </header>
   );
 }
-
-export default Header;

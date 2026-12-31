@@ -1,10 +1,7 @@
 from fastapi import FastAPI
-from .models import Base
-from .database import engine
-from .routers import auth, todos, admin, users, notes
+from .routers import auth, todos, admin, users, notes, sessions, analytics
 
 from fastapi.middleware.cors import CORSMiddleware
-# ... your existing imports (models, database, routers)
 
 app = FastAPI()
 
@@ -21,10 +18,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ... keep your existing router inclusions (auth, todos, admin, users)
-
-Base.metadata.create_all(bind=engine)
-
 @app.get("/healthy")
 def healthy():
     return {"message": "Healthy!"}
@@ -34,3 +27,5 @@ app.include_router(todos.router)
 app.include_router(admin.router)
 app.include_router(users.router)
 app.include_router(notes.router)
+app.include_router(sessions.router)
+app.include_router(analytics.router)

@@ -46,6 +46,14 @@ async def test_get_current_user_valid_token(test_user):
     assert user == {"username": "testuser", "id": 1, "user_role": "admin"}
 
 @pytest.mark.asyncio
+async def test_get_current_user_cookie_fallback():
+    token = create_access_token("cookieuser", 7, "user", timedelta(hours=1))
+
+    user = await get_current_user(token=None, access_token=token)
+
+    assert user == {"username": "cookieuser", "id": 7, "user_role": "user"}
+
+@pytest.mark.asyncio
 async def test_get_current_user_missing_payload():
     encode = {'role': 'admin'}     
     token = jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)

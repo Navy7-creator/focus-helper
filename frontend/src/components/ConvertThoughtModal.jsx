@@ -8,25 +8,38 @@ function ConvertThoughtModal({ thought, onSubmit, onClose }) {
   const [scheduledDate, setScheduledDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [estimatedPomodoros, setEstimatedPomodoros] = useState(1);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (!taskTitle.trim()) return;
 
-    onSubmit({
-      title: taskTitle,
-      description: taskDescription,
-      priority: Number(priority),
-      scheduled_date: scheduledDate || null,
-      start_time: startTime,
-      estimated_pomodoros: Number(estimatedPomodoros),
-    });
+    setError("");
+    setSaving(true);
+    try {
+      await onSubmit({
+        title: taskTitle.trim(),
+        description: taskDescription,
+        priority: Number(priority),
+        scheduled_date: scheduledDate || null,
+        start_time: startTime || null,
+        estimated_pomodoros: Number(estimatedPomodoros),
+      });
+    } catch (err) {
+      setError(err.message || "Could not convert this thought. It is still in your inbox.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="convert-thought-title">
-        <h3 id="convert-thought-title">Convert Thought to Todo</h3>
+        <div className="modal-heading">
+          <h2 id="convert-thought-title">Convert to Todo</h2>
+          <button className="icon-button" type="button" onClick={onClose} aria-label="Close dialog">×</button>
+        </div>
         <form className="modal-form" onSubmit={handleSubmit}>
           <label className="form-label">
             Task Title
@@ -61,9 +74,10 @@ function ConvertThoughtModal({ thought, onSubmit, onClose }) {
               { value: 3, label: "3 Sprints (75m)" }, { value: 4, label: "4 Sprints (100m)" },
             ]} />
           </label>
+          {error && <p className="inline-error" role="alert">{error}</p>}
           <div className="modal-actions">
             <button className="button button-secondary" type="button" onClick={onClose}>Cancel</button>
-            <button className="button button-primary" type="submit">Add to Tasks</button>
+            <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Add to Tasks"}</button>
           </div>
         </form>
       </div>

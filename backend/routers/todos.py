@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Optional
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -33,7 +34,7 @@ class TodoRequest(BaseModel):
     description: Optional[str] = None
     priority: int = Field(gt=0, lt=6, default=2)
     complete: bool = False
-    scheduled_date: Optional[str] = None        # e.g., "2026-10-15"
+    scheduled_date: Optional[date] = None
     start_time: Optional[str] = None            # e.g., "09:30"
     estimated_pomodoros: Optional[int] = 1     # Number of 25-minute sprints planned
 

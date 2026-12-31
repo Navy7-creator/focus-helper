@@ -1,4 +1,5 @@
-export const API_BASE = "http://127.0.0.1:8000";
+const apiHost = window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
+export const API_BASE = import.meta.env.VITE_API_BASE || `http://${apiHost}:8000`;
 let accessToken = sessionStorage.getItem("access_token");
 
 async function request(path, options = {}) {
@@ -16,7 +17,14 @@ async function request(path, options = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
+    let message = `Request failed: ${response.status}`;
+    try {
+      const error = await response.json();
+      if (typeof error.detail === "string") message = error.detail;
+    } catch {
+      // Keep the HTTP status message when the response has no JSON body.
+    }
+    throw new Error(message);
   }
 
   if (response.status === 204) {
@@ -27,7 +35,7 @@ async function request(path, options = {}) {
 }
 
 export function checkAuth() {
-  return request("/user/");
+  return request("/auth/me");
 }
 
 export async function login(formData) {
@@ -43,10 +51,21 @@ export async function login(formData) {
   return result;
 }
 
-export function logout() {
-  accessToken = null;
-  sessionStorage.removeItem("access_token");
-  return Promise.resolve();
+export async function logout() {
+  try {
+    await request("/auth/logout", { method: "POST" });
+  } finally {
+    accessToken = null;
+    sessionStorage.removeItem("access_token");
+  }
+}
+
+export function registerUser(userData) {
+  return request("/auth/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(userData),
+  });
 }
 
 export function getTodos() {
@@ -95,4 +114,8 @@ export function logSession(sessionData) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(sessionData),
   });
+}
+
+export function getAnalyticsSummary() {
+  return request("/analytics/summary");
 }

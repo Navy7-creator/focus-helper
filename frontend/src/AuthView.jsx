@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
-
-const API_BASE = "http://127.0.0.1:8000";
+import { useAuth } from "./context/AuthContext";
+import { registerUser } from "./api/client";
 
 function AuthView() {
   const { login } = useAuth();
@@ -43,24 +42,15 @@ function AuthView() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE}/auth/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username,
-          email,
-          first_name: firstName,
-          last_name: lastName,
-          password,
-          role: "user",
-          phone_number: phoneNumber,
-        }),
+      await registerUser({
+        username,
+        email,
+        first_name: firstName,
+        last_name: lastName,
+        password,
+        role: "user",
+        phone_number: phoneNumber,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || "Sign up failed. Please try again.");
-      }
 
       // Automatically sign in the user after creating account
       const formData = new URLSearchParams();
@@ -68,7 +58,7 @@ function AuthView() {
       formData.append("password", password);
       await login(formData);
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(err.message || "Sign up failed. Please try again.");
     } finally {
       setLoading(false);
     }
